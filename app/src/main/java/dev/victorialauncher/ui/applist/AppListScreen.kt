@@ -731,6 +731,13 @@ fun AppListScreen(
     }
 
     LaunchedEffect(scrubRowIndex, scrubPlacement, displayModel) {
+        // On the Favorites mark nothing is placed: the list goes back to its top with no
+        // section lit, and letting go there closes it (see EdgeTouchZone).
+        if (scrubPlacement?.letter == FAVORITES_LETTER && !scrubPlacement.atEnd) {
+            highlightRange = IntRange.EMPTY
+            listState.scrollToItem(0)
+            return@LaunchedEffect
+        }
         if (scrubRowIndex < 0) return@LaunchedEffect
         // The next letter's header ends this section. Walking the rows to find it copied the
         // whole tail of the list on every one of the ~26 letter changes in a gesture.
@@ -1562,7 +1569,14 @@ fun AppListScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     val swatch = scrubSwatch(scrubLetter)
-                    if (swatch == null) {
+                    if (scrubLetter == FAVORITES_LETTER) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    } else if (swatch == null) {
                         Text(
                             scrubLetter.toString(),
                             color = Color.White,
