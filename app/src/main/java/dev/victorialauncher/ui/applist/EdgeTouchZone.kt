@@ -122,9 +122,11 @@ fun EdgeTouchZone(
     Box(
         modifier = modifier
             // Held off the edge rather than made narrower: the point is to leave the outermost
-            // pixels to the system, so the strip has to start inside them.
-            .padding(start = if (fromLeft) insetDp else 0.dp, end = if (fromLeft) 0.dp else insetDp)
-            .width(widthDp)
+            // pixels to the system, so the strip has to start inside them. Only on the left:
+            // on the right the zone keeps the same inner edge but runs on to the last pixel
+            // of the screen, so there is no dead band between the letters and the edge.
+            .padding(start = if (fromLeft) insetDp else 0.dp)
+            .width(if (fromLeft) widthDp else widthDp + insetDp)
             // The whole side, or only as much of it as the letters occupy. Full height is the
             // old behaviour and still the default; confined, the edge stops taking touches
             // meant for whatever shares that side of the screen.
@@ -214,6 +216,9 @@ fun EdgeTouchZone(
                     // Armed rather than acted on, so the list goes when the finger lifts and
                     // not the instant it crosses — which would take the list away mid-drag.
                     var armedToClose = false
+                    // The finger is on ★, the Favorites mark. Letting go there closes the list,
+                    // so it is decided by where the finger lifts and not by where it has been.
+                    var onFavorites = false
                     // How far the strip has been pushed by running off an end; see below.
                     var shiftPx = 0f
                     // Off the strip and over the apps: letters are no longer picked, and
@@ -321,6 +326,9 @@ fun EdgeTouchZone(
                         // No letter while the list is on its way out: placing it at A as
                         // you leave is work nobody asked for and nobody sees.
                         val shownLetter = if (enteredBand && !armedToClose) letters.getOrNull(index) else null
+                        onFavorites = shownLetter == FAVORITES_LETTER
+                        // Nothing to walk through on ★, so resting there never starts the list.
+                        if (onFavorites) state.holdScroll(false)
                         if (shownLetter != null) {
                             lastLetter = shownLetter
                             lastStripY = y
@@ -357,7 +365,7 @@ fun EdgeTouchZone(
                             delay(HOLD_START_MS)
                             // Read when it fires, not when it was armed: by now the finger may
                             // have left the letters or crossed the line that means leaving.
-                            if (enteredBand && !armedToClose && !onApps) state.holdScroll(true)
+                            if (enteredBand && !armedToClose && !onFavorites && !onApps) state.holdScroll(true)
                         }
                     }
                     fun cancelHold() {
@@ -417,6 +425,12 @@ fun EdgeTouchZone(
                     // Dragged off the end and let go: the whole gesture was open, look, leave,
                     // without the finger coming up in between.
                     if (armedToClose) {
+                        currentDismiss()
+                        return@awaitEachGesture
+                    }
+
+                    // Let go on ★: back to Favorites.
+                    if (onFavorites) {
                         currentDismiss()
                         return@awaitEachGesture
                     }
