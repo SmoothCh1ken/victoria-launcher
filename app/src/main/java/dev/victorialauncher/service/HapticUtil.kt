@@ -12,26 +12,17 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 
 object HapticUtil {
-    /**
-     * Whether the ticks go straight to the vibrator, for anyone who wants them here with touch
-     * feedback off everywhere else (#187). Set from the setting as it changes, so the many
-     * places that tick need not carry it.
-     */
     @Volatile var ignoreSystemSetting = false
+    @Volatile var amplitude: Int = 160      // Rango 1..255
+    @Volatile var durationMs: Long = 16L    // Rango recomendado: 8..35 ms
 
-    /**
-     * A short tick as the finger crosses into a new letter on the A-Z strip.
-     *
-     * Routed through [View.performHapticFeedback] by default, so it stays silent for anyone who
-     * has turned touch feedback off system-wide, unless [ignoreSystemSetting] says otherwise.
-     */
     fun tick(view: View, enabled: Boolean) {
         if (!enabled) return
-        if (ignoreSystemSetting && vibrate(view.context)) return
+        if (vibrateAmplitude(view.context)) return
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    private fun vibrate(context: Context): Boolean = runCatching {
+    private fun vibrateAmplitude(context: Context): Boolean = runCatching {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
@@ -39,22 +30,35 @@ object HapticUtil {
             context.getSystemService(Vibrator::class.java)
         }
         if (vibrator == null || !vibrator.hasVibrator()) return@runCatching false
-        val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+
+        val resolvedAmplitude = if (vibrator.hasAmplitudeControl()) {
+            amplitude.coerceIn(1, 255)
         } else {
-            VibrationEffect.createOneShot(TICK_MS, VibrationEffect.DEFAULT_AMPLITUDE)
+            VibrationEffect.DEFAULT_AMPLITUDE
         }
-        // Not left to the system to classify: a tick with no stated use is filed as touch
-        // feedback, which is the very setting this is meant to get past (#187).
+        val effect = VibrationEffect.createOneShot(
+            durationMs.coerceIn(5L, 50L),
+            resolvedAmplitude,
+        )
+
+        // USAGE_MEDIA permite que vibre aunque la vibración táctil global de One UI esté apagada
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+            val usage = if (ignoreSystemSetting) {
+                VibrationAttributes.USAGE_MEDIA
+            } else {
+                VibrationAttributes.USAGE_TOUCH
+            }
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(usage))
         } else {
-            val audio = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+            val usage = if (ignoreSystemSetting) {
+                AudioAttributes.USAGE_MEDIA
+            } else {
+                AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
+            }
+            val audio = AudioAttributes.Builder().setUsage(usage).build()
             @Suppress("DEPRECATION")
             vibrator.vibrate(effect, audio)
         }
         true
     }.getOrDefault(false)
-
-    private const val TICK_MS = 8L
 }
