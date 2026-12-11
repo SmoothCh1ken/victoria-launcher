@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -191,6 +192,8 @@ class Prefs(private val context: Context) {
         val DIM_WALLPAPER_ALPHA = floatPreferencesKey("dim_wallpaper_alpha")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val HAPTICS_IGNORE_SYSTEM = booleanPreferencesKey("haptics_ignore_system")
+        val HAPTIC_AMPLITUDE = intPreferencesKey("haptic_amplitude")
+        val HAPTIC_DURATION_MS = longPreferencesKey("haptic_duration_ms")
         val DIM_HOME_ALPHA = floatPreferencesKey("dim_home_alpha")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val TEXT_COLOR_MODE = stringPreferencesKey("text_color_mode")
@@ -532,6 +535,20 @@ class Prefs(private val context: Context) {
     /** Whether the ticks vibrate even with the system's touch feedback off (#187). */
     val hapticsIgnoreSystem: Flow<Boolean> =
         data.map { it[Keys.HAPTICS_IGNORE_SYSTEM] ?: false }.distinctUntilChanged()
+
+    val hapticAmplitude: Flow<Int> =
+        data.map { it[Keys.HAPTIC_AMPLITUDE] ?: 160 }.distinctUntilChanged()
+
+    val hapticDurationMs: Flow<Long> =
+        data.map { it[Keys.HAPTIC_DURATION_MS] ?: 16L }.distinctUntilChanged()
+
+    suspend fun setHapticAmplitude(value: Int) {
+        context.dataStore.edit { it[Keys.HAPTIC_AMPLITUDE] = value.coerceIn(1, 255) }
+    }
+
+    suspend fun setHapticDurationMs(value: Long) {
+        context.dataStore.edit { it[Keys.HAPTIC_DURATION_MS] = value.coerceIn(5L, 50L) }
+    }
 
     val dimHomeAlpha: Flow<Float> = data.map { it[Keys.DIM_HOME_ALPHA] ?: 0f }.distinctUntilChanged()
 
