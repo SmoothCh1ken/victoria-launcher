@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -260,7 +264,18 @@ fun EdgeScrubber(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = c.toString(), fontSize = 13.sp, color = color)
+                if (c == FAVORITES_LETTER) {
+                    // Same cell, color and graphicsLayer as a letter, so it takes part in the
+                    // wave like any other entry. The padding brings it to a letter's height.
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.padding(vertical = 1.dp).size(14.dp),
+                    )
+                } else {
+                    Text(text = c.toString(), fontSize = 13.sp, color = color)
+                }
             }
         }
     }
