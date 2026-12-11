@@ -629,7 +629,9 @@ fun HomeRoute(
                         add(Rect(insetLeftPx, exTop, insetLeftPx + widthPx, exBottom))
                     }
                     if (settings.edgeSide != EdgeSide.LEFT) {
-                        add(Rect(w - widthPx - insetRightPx, exTop, w - insetRightPx, exBottom))
+                        // To the last pixel: the touch zone now runs on to the right edge of the
+                        // screen, so the back gesture has to be kept out of that strip as well.
+                        add(Rect(w - widthPx - insetRightPx, exTop, w, exBottom))
                     }
                 }
                 ViewCompat.setSystemGestureExclusionRects(view, rects)
