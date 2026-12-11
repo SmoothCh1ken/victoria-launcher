@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,6 +85,7 @@ fun BandEditOverlay(
     val minHeightPx = with(density) { MIN_BAND_HEIGHT.toPx() }
     // Half a line, so a letter's middle lands on the position the strip would give it.
     val lineHalfPx = with(density) { 8.dp.toPx() }
+    val starHalfPx = with(density) { 7.dp.toPx() }
     val alignment = if (side == EdgeSide.LEFT) Alignment.TopStart else Alignment.TopEnd
 
     val viewportPx = viewportHeightPx.toFloat()
@@ -165,6 +167,17 @@ fun BandEditOverlay(
                             .offset { IntOffset(0, (centerY - cell / 2f).roundToInt()) }
                             .size(width = 8.dp, height = with(LocalDensity.current) { cell.toDp() })
                             .background(swatch),
+                    )
+                } else if (letter == FAVORITES_LETTER) {
+                    // The top of the strip, so the range being set is shown with it included.
+                    Icon(
+                        Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset { IntOffset(0, (centerY - starHalfPx).roundToInt()) }
+                            .size(14.dp),
                     )
                 } else {
                     Text(
