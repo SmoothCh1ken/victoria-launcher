@@ -117,6 +117,13 @@ import dev.victorialauncher.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.victorialauncher.ui.theme.SHADOW_STRENGTH_RANGE
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalView
+import dev.victorialauncher.VictoriaApp
+import dev.victorialauncher.service.HapticUtil
+import kotlinx.coroutines.launch
+import kotlin.math.roundToLong
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -315,6 +322,11 @@ fun SettingsScreen(
 ) {
     val surface = MaterialTheme.colorScheme.surface
     val context = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember(context) { (context.applicationContext as VictoriaApp).prefs }
+    val hapticAmplitude by prefs.hapticAmplitude.collectAsState(initial = 160)
+    val hapticDurationMs by prefs.hapticDurationMs.collectAsState(initial = 16L)
     val clipboard = remember(context) {
         context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     }
@@ -907,6 +919,49 @@ fun SettingsScreen(
                 checked = hapticsEnabled, onCheckedChange = onSetHaptics,
             )
         },
+        SettingsEntry(
+            SettingsSection.GESTURES,
+            "Intensidad de vibración",
+            "haptic vibration amplitude strength intensidad vibracion",
+            visible = hapticsEnabled,
+        ) {
+            SliderRow(
+                label = "Intensidad de vibración",
+                value = hapticAmplitude.toFloat(),
+                range = 1f..255f,
+                valueLabel = "${(hapticAmplitude * 100) / 255}%",
+                onValueChange = { raw ->
+                    val next = raw.roundToInt().coerceIn(1, 255)
+                    if (next != HapticUtil.amplitude) {
+                        HapticUtil.amplitude = next
+                        HapticUtil.tick(view, enabled = true)
+                        scope.launch { prefs.setHapticAmplitude(next) }
+                    }
+                },
+            )
+        },
+        SettingsEntry(
+            SettingsSection.GESTURES,
+            "Duración del pulso",
+            "haptic vibration duration pulse ms duracion pulso",
+            visible = hapticsEnabled,
+        ) {
+            SliderRow(
+                label = "Duración del pulso",
+                value = hapticDurationMs.toFloat(),
+                range = 5f..50f,
+                valueLabel = "${hapticDurationMs} ms",
+                onValueChange = { raw ->
+                    val next = raw.roundToLong().coerceIn(5L, 50L)
+                    if (next != HapticUtil.durationMs) {
+                        HapticUtil.durationMs = next
+                        HapticUtil.tick(view, enabled = true)
+                        scope.launch { prefs.setHapticDurationMs(next) }
+                    }
+                },
+            )
+        },
+
         SettingsEntry(
             SettingsSection.GESTURES, stringResource(R.string.settings_haptics_ignore_system),
             "vibrate haptic touch feedback system", visible = hapticsEnabled,
