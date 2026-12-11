@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import dev.victorialauncher.data.AppFont
 import dev.victorialauncher.data.IconShape
 import dev.victorialauncher.media.NowPlayingListenerService
+import dev.victorialauncher.service.HapticUtil
 import dev.victorialauncher.service.StatusBarFader
 import dev.victorialauncher.widget.ClockWidgetProvider
 import dev.victorialauncher.ui.VictoriaNavHost
@@ -96,6 +97,10 @@ class MainActivity : ComponentActivity() {
                 desiredNavBarHidden = hideNavBar
                 applyNavBar(hideNavBar)
             }
+            val hapticAmplitude by app.prefs.hapticAmplitude.collectAsState(initial = 160)
+            val hapticDurationMs by app.prefs.hapticDurationMs.collectAsState(initial = 16L)
+            LaunchedEffect(hapticAmplitude) { HapticUtil.amplitude = hapticAmplitude }
+            LaunchedEffect(hapticDurationMs) { HapticUtil.durationMs = hapticDurationMs }
             val peekSeconds by app.prefs.statusBarPeekSeconds.collectAsState(initial = 5)
             // A short pull-down peeks the status bar, then it slides away again.
             var statusBarPeek by remember { mutableStateOf(false) }
