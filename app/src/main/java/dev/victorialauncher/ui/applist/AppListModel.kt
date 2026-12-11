@@ -20,6 +20,13 @@ internal const val RECENT_SECTION = "recent"
 /** The strip's mark for the folders when they have a section of their own, above the letters. */
 internal const val FOLDERS_LETTER = '•'
 
+/**
+ * The strip's mark for Favorites, the home screen, above the first letter. Reaching it and
+ * letting go closes the list; it never places the list anywhere, so it has no entry in
+ * [AppListModel.letterIndex].
+ */
+internal const val FAVORITES_LETTER = '★'
+
 /** The strip's mark for the settings row after the list, when other sections come between (#221). */
 internal const val SETTINGS_LETTER = '⚙'
 
@@ -58,9 +65,19 @@ data class AppListModel(
     val letterIndex: List<Pair<Char, Int>>,
     /** The first row after the alphabet, where the sections that are not letters begin. */
     val tailStart: Int = rows.size,
+    /**
+     * Whether the strip starts with [FAVORITES_LETTER]. Off for a color strip, which is one
+     * continuous gradient with no marks, and for a search, where there is no strip at all.
+     */
+    val favoritesMark: Boolean = false,
 ) {
-    /** The scrubber's alphabet, derived once here rather than at each place that draws it. */
-    val letters: List<Char> = letterIndex.map { it.first }
+    /**
+     * The scrubber's alphabet, derived once here rather than at each place that draws it.
+     * [FAVORITES_LETTER] comes first when [favoritesMark] is set, so the strip, the touch zone
+     * and the band editor all see the same list without each having to add it.
+     */
+    val letters: List<Char> =
+        (if (favoritesMark) listOf(FAVORITES_LETTER) else emptyList()) + letterIndex.map { it.first }
 }
 
 /**
@@ -384,7 +401,12 @@ fun buildAppListModel(
     privateApps.sortedBy { displayName(it).lowercase() }
         .forEach { rows += AppListRow.Entry(it, section = PRIVATE_SECTION) }
 
-    return AppListModel(rows, letterIndex, tailStart)
+    return AppListModel(
+        rows,
+        letterIndex,
+        tailStart,
+        favoritesMark = !byColor && letterIndex.isNotEmpty(),
+    )
 }
 
 /**
